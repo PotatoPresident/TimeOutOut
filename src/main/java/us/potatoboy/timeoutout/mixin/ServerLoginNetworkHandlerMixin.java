@@ -1,7 +1,7 @@
 package us.potatoboy.timeoutout.mixin;
 
-import net.minecraft.server.network.ServerLoginNetworkHandler;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.network.ServerLoginPacketListenerImpl;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -10,26 +10,25 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import us.potatoboy.timeoutout.TimeOutOut;
 
-@Mixin(ServerLoginNetworkHandler.class)
+@Mixin(ServerLoginPacketListenerImpl.class)
 public final class ServerLoginNetworkHandlerMixin {
     @Shadow
-    private int loginTicks;
+    private int tick;
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void tick(CallbackInfo info) {
-        if (loginTicks >= TimeOutOut.getConfig().loginTimeoutTicks) {
-            ((ServerLoginNetworkHandler) (Object) this).disconnect(
-                    Text.translatable("multiplayer.disconnect.slow_login")
+        if (tick >= TimeOutOut.getConfig().loginTimeoutTicks) {
+            ((ServerLoginPacketListenerImpl) (Object) this).disconnect(
+                    Component.translatable("multiplayer.disconnect.slow_login")
             );
         }
     }
 
     @Redirect(method = "tick", at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/server/network/ServerLoginNetworkHandler;disconnect" +
-                    "(Lnet/minecraft/text/Text;)V"
+            target = "Lnet/minecraft/server/network/ServerLoginPacketListenerImpl;disconnect(Lnet/minecraft/network/chat/Component;)V"
     ))
-    private void disconnect(ServerLoginNetworkHandler handler, Text reason) {
+    private void disconnect(ServerLoginPacketListenerImpl handler, Component reason) {
         //No-op.
     }
 }
